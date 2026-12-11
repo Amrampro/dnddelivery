@@ -372,6 +372,24 @@ export function createTransport({
         switching = false;
       }
     },
+    async deleteAccount(password: string) {
+      if (writes || switching)
+        throw new ApiError(409, "OPERATION_PENDING", "Terminez l’opération en cours avant de supprimer votre compte.");
+      writes++;
+      try {
+        await perform<void>("/auth/me", {
+          method: "DELETE",
+          body: JSON.stringify({ password, confirmation: "SUPPRIMER" }),
+        }, true);
+      } finally {
+        writes--;
+      }
+      try {
+        await forgetSession();
+      } finally {
+        for (const listener of listeners) listener();
+      }
+    },
     async logout() {
       if (writes || switching)
         throw new ApiError(

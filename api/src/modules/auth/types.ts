@@ -84,6 +84,7 @@ export interface AuthStore {
     profile: { fullName: string; phone: string | null },
   ): Promise<void>;
   setPassword(id: string, passwordHash: string): Promise<void>;
+  deleteAccount(id: string, passwordHash: string, now: Date): Promise<void>;
   createReset(data: ResetToken): Promise<void>;
   lockReset(hash: string): Promise<ResetToken | null>;
   consumeResets(userId: string, now: Date): Promise<void>;

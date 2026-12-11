@@ -136,13 +136,13 @@ export async function administrationLogs(
       return {
         id: e.id,
         createdAt: e.createdAt.toISOString(),
-        action: denied ? "ACCESS_DENIED" : e.type,
+        action: denied ? "ACCESS_DENIED" : m.reason === "account_deleted" ? "ACCOUNT_DELETED" : e.type,
         result:
           e.type === "LOGIN_FAILURE" ||
           denied ||
           m.reason === "mail_delivery_failed"
             ? "FAILURE"
-            : e.type === "PERMISSIONS_CHANGED"
+            : e.type === "PERMISSIONS_CHANGED" && m.reason !== "account_deleted"
               ? "INFO"
               : "SUCCESS",
         actor: e.user,

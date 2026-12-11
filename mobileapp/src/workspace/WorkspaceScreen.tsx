@@ -57,6 +57,13 @@ import {
   ui,
 } from "../design/ui";
 const c = tokens.colors;
+const implementedModules = new Set([
+  "accueil", "activite", "rapports", "notifications", "abonnement", "profil", "parametres",
+  ...financeModuleIds, ...deliveryModuleIds, ...orderModuleIds, ...stockMobileModuleIds,
+  ...partnerMobileModuleIds, ...organizationModuleIds,
+]);
+const moduleImplemented = (id: string, portal: string) =>
+  implementedModules.has(id) || (id === "historique" && portal === "livreur");
 export function WorkspaceScreen({
   moduleId = "accueil",
 }: {
@@ -104,6 +111,8 @@ function Content({ moduleId }: { moduleId: string }) {
       disposed = true;
     };
   }, [key, request]);
+  if (moduleId === "parametres") return <Redirect href="/parametres" />;
+  if (moduleId === "profil") return <Redirect href="/profil" />;
   if (!key) return <Redirect href="/organisations" />;
   if (result?.request === request && result.error)
     return (
@@ -139,7 +148,7 @@ function Content({ moduleId }: { moduleId: string }) {
     selected = mobileModuleAccess(context, moduleId),
     tabs = mobileNavigation(context),
     modules = navigation(context).filter(
-      (m) => !["accueil", "parametres"].includes(m.id),
+      (m) => !["accueil", "parametres"].includes(m.id) && moduleImplemented(m.id, context.portal),
     );
   if (
     context.companyId &&
@@ -211,7 +220,7 @@ function Content({ moduleId }: { moduleId: string }) {
   function go(id: string) {
     setMenu(false);
     if (id === "profil") router.push("/profil");
-    else if (id === "parametres" && context.scope !== "SHOP")
+    else if (id === "parametres")
       router.push("/parametres");
     else if (id === "accueil") router.replace("/espace");
     else router.push({ pathname: "/espace/[module]", params: { module: id } });
@@ -372,10 +381,10 @@ function Content({ moduleId }: { moduleId: string }) {
                   <Text style={ui.body}>{selected.description}</Text>
                 </View>
                 <Card>
-                  <Badge>Prochainement</Badge>
+                  <Badge>Portail Web</Badge>
                   <EmptyState
-                    title="Cet espace se prépare pour vous."
-                    description="Aucune donnée métier n’est encore disponible. Le module sera activé lors d’une prochaine étape."
+                    title="Retrouvez cet outil sur le portail Web."
+                    description="Cette fonction de gestion est disponible sur le portail Web DND Delivery. Retrouvez vos opérations mobiles depuis le menu de cet espace."
                     icon={icons[selected.icon] ?? "inbox"}
                   />
                   {selected.columns && (
@@ -482,6 +491,9 @@ function Content({ moduleId }: { moduleId: string }) {
               onPress={() => go(m.id)}
             />
           ))}
+          {navigation(context).some(m => !moduleImplemented(m.id, context.portal)) && (
+            <Text style={ui.body}>Les autres fonctions de gestion de votre organisation sont disponibles sur le portail Web DND Delivery.</Text>
+          )}
           <ListRow
             title="Mon profil et mes sessions"
             icon="user"
@@ -490,7 +502,7 @@ function Content({ moduleId }: { moduleId: string }) {
           <ListRow
             title="Paramètres personnels"
             icon="settings"
-            onPress={() => go("parametres")}
+            onPress={() => { setMenu(false); router.push("/parametres"); }}
           />
           <ListRow
             title="Changer d’environnement"

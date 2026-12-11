@@ -2,6 +2,7 @@ import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
 import { serializable } from "../../database/transaction.js";
 import { authorizationStore } from "../../repositories/authorization.repository.js";
 import { loadWorkspaces, loadUnavailableOrganizations } from "./workspaces.js";
+import { AuthError } from "./errors.js";
 import type { AuthStore, NewSession, ResetToken } from "./types.js";
 export function prismaAuthStore(
   db: PrismaClient | Prisma.TransactionClient,
@@ -74,6 +75,55 @@ export function prismaAuthStore(
     },
     setPassword: async (id, passwordHash) => {
       await db.user.update({ where: { id }, data: { passwordHash } });
+    },
+    deleteAccount: async (id, passwordHash, now) => {
+      // Called only inside AuthService's serializable, user-locked transaction.
+      const user = await db.user.findUniqueOrThrow({ where: { id } });
+      const managerRole = {
+        rolePermission_roleRecords: { some: { permission: { code: "platform.manage" } } },
+      };
+      const manager = await db.globalRoleGrant.findFirst({
+        where: { userId: id, active: true, role: managerRole },
+      });
+      if (manager) {
+        await db.$queryRaw`SELECT id FROM Role WHERE scope='GLOBAL' ORDER BY id FOR UPDATE`;
+        const replacement = await db.globalRoleGrant.findFirst({
+          where: { userId: { not: id }, active: true, role: { AND: [managerRole,
+            { rolePermission_roleRecords: { some: { permission: { code: "workspace.access" } } } },
+          ] },
+            user: { status: "ACTIVE", archivedAt: null } },
+        });
+        if (!replacement) throw new AuthError(409, "LAST_PLATFORM_ADMIN",
+          "Désignez d’abord un autre administrateur global actif pour conserver la gestion de la plateforme.");
+      }
+      const email = `${id}@deleted.invalid`;
+      await db.globalRoleGrant.updateMany({ where: { userId: id }, data: { active: false } });
+      await db.agencyMembership.updateMany({ where: { userId: id }, data: { active: false } });
+      await db.companyMembership.updateMany({ where: { userId: id }, data: { active: false, employmentStatus: "INACTIVE", version: { increment: 1 } } });
+      await db.shopMembership.updateMany({ where: { userId: id }, data: { active: false } });
+      await db.driverProfile.updateMany({ where: { userId: id }, data: {
+        status: "INACTIVE", availability: "UNAVAILABLE", availabilityChangedAt: now,
+        employeeNumber: null, transport: null, notes: null, version: { increment: 1 },
+      } });
+      await db.userDevice.deleteMany({ where: { userId: id } });
+      await db.accountToken.deleteMany({ where: { userId: id } });
+      await db.session.updateMany({ where: { userId: id }, data: { replacedById: null } });
+      await db.session.deleteMany({ where: { userId: id } });
+      await db.customerRegistration.deleteMany({ where: { email: user.email } });
+      await db.companyInvitation.updateMany({ where: { email: user.email, acceptedAt: null }, data: { revokedAt: now } });
+      await db.shopInvitation.updateMany({ where: { email: user.email, acceptedAt: null }, data: { revokedAt: now } });
+      await db.companyInvitation.updateMany({ where: { email: user.email }, data: { email, fullName: "Compte supprimé" } });
+      await db.shopInvitation.updateMany({ where: { email: user.email }, data: { email, fullName: "Compte supprimé", payload: {} } });
+      const notices = { OR: [{ recipientUserId: id }, { recipientAddress: user.email }] };
+      await db.notification.updateMany({ where: { ...notices, status: { in: ["PENDING", "FAILED", "PROCESSING"] } },
+        data: { status: "CANCELLED", lockedAt: null, lockedBy: null } });
+      await db.notification.updateMany({ where: notices,
+        data: { recipientAddress: email, payload: { accountDeleted: true }, lastError: null } });
+      await db.$executeRaw`UPDATE AuthEvent SET metadata=JSON_REMOVE(metadata,'$.attemptedEmail'), ipHash=NULL WHERE userId=${id}`;
+      // Keep stable foreign keys for deliveries and immutable financial records.
+      // Personal profile data and authentication capabilities are erased.
+      await db.user.update({ where: { id }, data: { email, fullName: "Compte supprimé", phone: null,
+        passwordHash, status: "DISABLED", archivedAt: now, emailVerifiedAt: null, customerEnabled: false } });
     },
     createReset: async (data: ResetToken) => {
       await db.accountToken.create({

@@ -17,6 +17,29 @@ const denied = () =>
     { error: { code: "UNAUTHENTICATED", message: "Reconnectez-vous." } },
     401,
   );
+
+test("account deletion uses the current bearer, confirms the intent and clears all local credentials", async () => {
+  const f = fixture((url, options) => {
+    assert.ok(url.endsWith("/auth/me"));
+    assert.equal(options.method, "DELETE");
+    assert.equal(new Headers(options.headers).get("Authorization"), "Bearer old-access");
+    assert.deepEqual(JSON.parse(String(options.body)), { password: "current password", confirmation: "SUPPRIMER" });
+    return new Response(null, { status: 204 });
+  });
+  await f.client.restoreCredentials();
+  let invalidated = 0;
+  f.client.onSessionInvalid(() => invalidated++);
+  await f.client.deleteAccount("current password");
+  assert.equal(f.saved(), null);
+  assert.equal(invalidated, 1);
+});
+
+test("a refused or unconfirmed account deletion keeps the existing session", async () => {
+  const f = fixture(() => json({ error: { code: "PASSWORD_INCORRECT", message: "Incorrect" } }, 400));
+  await f.client.restoreCredentials();
+  await assert.rejects(f.client.deleteAccount("wrong"), { code: "PASSWORD_INCORRECT" });
+  assert.deepEqual(f.saved(), initial);
+});
 function fixture(
   handler: (url: string, options: RequestInit) => Promise<Response> | Response,
   timeoutMs = 1000,

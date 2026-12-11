@@ -8,6 +8,7 @@ import { PortalLayout } from "./layouts/PortalLayout";
 import { AuthPage } from "./pages/AuthPage";
 import { Organizations } from "./pages/Organizations";
 import { ProfilePage } from "./pages/Profile";
+import { AccountDeletionPage } from "./pages/AccountDeletion";
 import { Protected } from "./auth/Protected";
 import { PublicLayout } from "./layouts/PublicLayout";
 import { InvitationPage } from "./admin/InvitationPage";
@@ -35,6 +36,7 @@ export default function App() {
   }, [pathname, hash]);
   return (
     <Routes>
+      <Route path="/suppression-compte" element={<AccountDeletionPage />} />
       <Route path="/inscription-client" element={<CustomerRegistration />} />
       <Route
         path="/mes-commandes"

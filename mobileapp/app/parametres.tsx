@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import { Guard } from "../src/auth/Guard";
 import { Screen } from "../src/components/Screen";
 import { Card, Detail, ListRow, ui } from "../src/design/ui";
+import { AccountDeletion } from "../src/auth/AccountDeletion";
 export default function Settings() {
   const router = useRouter();
   return (
@@ -33,6 +34,7 @@ export default function Settings() {
             onPress={() => router.replace("/espace")}
           />
         </Card>
+        <AccountDeletion />
         <Detail
           entries={[
             { label: "Application", value: "DND Delivery" },

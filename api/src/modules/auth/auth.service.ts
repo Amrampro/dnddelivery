@@ -370,6 +370,16 @@ export class AuthService {
       await tx.event(user.id, "PASSWORD_RESET", { reason: "password_changed" });
     });
   }
+  async deleteAccount(p: AuthPrincipal, password: string) {
+    const unusablePassword = await hashPassword(opaqueToken());
+    await this.store.transaction(async (tx) => {
+      const user = await this.requireCurrent(tx, p);
+      if (!(await verifyPassword(user.passwordHash, password)))
+        throw new AuthError(400, "PASSWORD_INCORRECT", "Le mot de passe actuel est incorrect.");
+      await tx.deleteAccount(user.id, unusablePassword, this.clock());
+      await tx.event(user.id, "PERMISSIONS_CHANGED", { reason: "account_deleted" });
+    });
+  }
   async forgotPassword(email: string) {
     if (!this.mailer.available())
       throw new AuthError(

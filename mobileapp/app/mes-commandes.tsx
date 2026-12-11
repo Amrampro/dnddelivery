@@ -131,6 +131,7 @@ function Content() {
       <Link href="/profil" style={ui.body}>
         Mes informations personnelles
       </Link>
+      <Link href="/parametres" style={ui.body}>Paramètres et suppression du compte</Link>
       {!!auth.profile?.organizations.length && (
         <Link href="/organisations" style={ui.body}>
           Mes espaces professionnels

@@ -21,6 +21,7 @@ import {
   changeSchema,
   profileSchema,
   contextSchema,
+  deleteAccountSchema,
 } from "./validators.js";
 import { unauthorized } from "./errors.js";
 import { env } from "../../config/env.js";
@@ -73,6 +74,11 @@ export function createAuthRouter(
     },
   });
   router.use(limited(240, 900000));
+  const deletionLimit = rateLimit({
+    limit: 5, windowMs: 3600000, standardHeaders: "draft-8", legacyHeaders: false,
+    keyGenerator: (_req, res) => principal(res).user.id,
+    message: { error: { code: "RATE_LIMITED", message: "Trop de tentatives de suppression. Réessayez plus tard." } },
+  });
   function cookies(
     res: Response,
     bundle: Awaited<ReturnType<AuthService["login"]>>,
@@ -175,6 +181,12 @@ export function createAuthRouter(
   router.get("/me", auth, async (_req, res) =>
     res.json(await service().profile(principal(res))),
   );
+  router.delete("/me", auth, csrf, deletionLimit, async (req, res) => {
+    const data = deleteAccountSchema.parse(req.body);
+    await service().deleteAccount(principal(res), data.password);
+    if (clientType(req) === "WEB") clear(res);
+    res.status(204).end();
+  });
   router.patch("/me", auth, csrf, async (req, res) =>
     res.json(
       await service().updateProfile(

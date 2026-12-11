@@ -10,6 +10,10 @@ export interface PushPreference {
 }
 let generation = 0;
 let syncing: Promise<PushPreference | undefined> | null = null;
+export async function forgetPushPreference() {
+  generation++;
+  if (Platform.OS !== "web") await SecureStore.deleteItemAsync(key);
+}
 export async function pushPreference(): Promise<PushPreference | undefined> {
   if (Platform.OS === "web") return;
   try {

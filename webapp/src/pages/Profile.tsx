@@ -192,6 +192,7 @@ export function ProfilePage() {
         >
           Se déconnecter
         </button>
+        <Link className="text-link" to="/suppression-compte">Supprimer mon compte</Link>
       </section>
       <Confirm
         open={confirmAll}

@@ -1,4 +1,8 @@
 import { z } from "zod";
+export const deleteAccountSchema = z.object({
+  password: z.string().min(1).max(128),
+  confirmation: z.literal("SUPPRIMER"),
+}).strict();
 export const email = z
   .email()
   .max(254)

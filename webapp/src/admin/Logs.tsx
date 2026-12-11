@@ -31,6 +31,7 @@ const labels: Record<string, string> = {
   API_UNAVAILABLE: "API ou dépendances indisponibles",
   PASSWORD_RESET: "Gestion du mot de passe",
   PERMISSIONS_CHANGED: "Contexte ou permissions modifiés",
+  ACCOUNT_DELETED: "Compte supprimé",
   ACCESS_DENIED: "Accès refusé",
   API_STARTED: "API démarrée",
   API_STOPPING: "API en cours d’arrêt",

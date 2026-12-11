@@ -18,6 +18,7 @@ import {
   assertCanSwitchContext,
   login as signIn,
   logout as signOut,
+  deleteAccount as eraseAccount,
 } from "./client";
 import type { Profile } from "./types";
 import { parseProfile } from "./contracts";
@@ -28,6 +29,7 @@ interface Auth {
   reload: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  deleteAccount: (password: string) => Promise<void>;
   select: (key: string) => Promise<void>;
 }
 const Context = createContext<Auth | null>(null);
@@ -145,7 +147,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   };
   return (
     <Context.Provider
-      value={{ state, profile, error, reload, login, logout, select }}
+      value={{ state, profile, error, reload, login, logout, select, deleteAccount: eraseAccount }}
     >
       {children}
     </Context.Provider>

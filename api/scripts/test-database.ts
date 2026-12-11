@@ -57,6 +57,7 @@ try {
       "tests/database/confirmation.database.test.ts",
       "tests/database/customers.database.test.ts",
       "tests/database/mobile.database.test.ts",
+      "tests/database/mobile-parity.database.test.ts",
       "tests/database/security.database.test.ts",
       "tests/database/penetration.database.test.ts",
       "tests/database/reports.database.test.ts",

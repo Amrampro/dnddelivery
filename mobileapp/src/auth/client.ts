@@ -23,6 +23,11 @@ export const {
   switchContext,
   assertCanSwitchContext,
 } = transport;
+export async function deleteAccount(password: string) {
+  await transport.deleteAccount(password);
+  const { forgetPushPreference } = await import("../confirmation/push-device");
+  await forgetPushPreference();
+}
 export async function logout() {
   const { disablePushDevice } = await import("../confirmation/push-device");
   await disablePushDevice();

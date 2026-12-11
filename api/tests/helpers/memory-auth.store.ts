@@ -1,4 +1,5 @@
 // Test double only: never imported by application runtime.
+import { AuthError } from "../../src/modules/auth/errors.js";
 import type {
   AuthStore,
   AuthUser,
@@ -138,6 +139,23 @@ export class MemoryAuthStore implements AuthStore {
   async setPassword(id: string, passwordHash: string) {
     const u = this.data.users.get(id)!;
     this.data.users.set(id, { ...u, passwordHash });
+  }
+  async deleteAccount(id: string, passwordHash: string, now: Date) {
+    const own = this.data.globalGrants.get(id);
+    if (own?.active && own.permissions.includes("platform.manage") &&
+        ![...this.data.globalGrants].some(([key, grant]) => key !== id && grant.active &&
+          grant.permissions.includes("platform.manage") && grant.permissions.includes("workspace.access") && this.data.users.get(key)?.status === "ACTIVE" &&
+          !this.data.users.get(key)?.archivedAt))
+      throw new AuthError(409, "LAST_PLATFORM_ADMIN", "Désignez d’abord un autre administrateur global actif.");
+    const user = this.data.users.get(id)!;
+    this.data.users.set(id, { ...user, email: `${id}@deleted.invalid`, fullName: "Compte supprimé",
+      phone: null, passwordHash, customerEnabled: false, status: "DISABLED", archivedAt: now });
+    this.data.contexts.delete(id);
+    if (own) this.data.globalGrants.set(id, { ...own, active: false });
+    for (const grants of [this.data.companyGrants, this.data.agencyGrants, this.data.shopGrants])
+      for (const [key, grant] of grants) if (key.startsWith(`${id}:`)) grants.set(key, { ...grant, active: false });
+    for (const [key, session] of this.data.sessions) if (session.userId === id) this.data.sessions.delete(key);
+    for (const [key, reset] of this.data.resets) if (reset.userId === id) this.data.resets.delete(key);
   }
   async createReset(data: ResetToken) {
     this.data.resets.set(data.id, data);

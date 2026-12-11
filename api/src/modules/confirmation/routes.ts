@@ -105,7 +105,9 @@ export function createConfirmationRouter() {
     },
     requireAuthentication(getAuthService),
     requireTrustedOrigin(env.CORS_ORIGINS),
-    requirePermission(getAuthService, "workspace.access"),
+    (q, s, next) => /^\/delivery-devices(?:\/revoke)?\/?$/.test(q.path)
+      ? next()
+      : requirePermission(getAuthService, "workspace.access")(q, s, next),
   );
   const limit = rateLimit({
     windowMs: 3600000,

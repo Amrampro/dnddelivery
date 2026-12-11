@@ -115,6 +115,7 @@ function Content() {
       <Link href="/profil" style={form.link}>
         Mon profil et mes sessions
       </Link>
+      <Link href="/parametres" style={form.link}>Paramètres et suppression du compte</Link>
       <Action
         title="Se déconnecter"
         secondary
